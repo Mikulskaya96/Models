@@ -1,18 +1,25 @@
 from database import session
+#from database import Session
 from models import Customer, Product, Order
 from sqlalchemy import func
 
 def add_product():
-    name = input("Введите название продукта: ")
-    price = float(input("Введите цену продукта: "))
-    product = Product(name=name, price=price)
-    session.add(product)
-    session.commit()
-    print("Продукт добавлен!")
+    with Session() as session:
+        try:
+            name = input("Введите название продукта: ")
+            price = float(input("Введите цену продукта: "))
+            product = Product(name=name, price=price)
+            session.add(product)
+            session.commit()
+            print("Продукт добавлен!")
+        except Exception as e:
+            session.rollback()
+            print(f"Ошибка! {e}")
 
 def make_order():
     customer_name = input("Введите имя клиента: ")
     customer = session.query(Customer).filter_by(name=customer_name).first()
+    
     if customer is None:
         print("Клиент не найден!")
         return
@@ -21,10 +28,13 @@ def make_order():
     if product is None:
         print("Продукт не найден!")
         return
+        
     quantity = int(input("Введите количество: "))
-    if product.price * quantity > customer.orders.count():
-        print("Недостаточно средств!")
-        return
+   # if product.price * quantity > customer.orders.count():
+   #     print("Недостаточно средств!")
+   #     return
+    if product.stock < quantity:
+        print(f"Недостаточно стока! В наличии: {product.stock}")
     order = Order(customer_id=customer.id, product_id=product.id, quantity=quantity)
     session.add(order)
     session.commit()
